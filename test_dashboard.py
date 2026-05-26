@@ -632,6 +632,19 @@ tasks = tasks[
     & (tasks["task_name"].astype(str).str.strip() != "")
 ]
 
+# Единая логика активных задач:
+# завершенные и заблокированные задачи не считаются просрочкой и риском
+inactive_statuses = ["завершено", "заблокировано"]
+
+tasks["status_clean"] = (
+    tasks["status"]
+    .astype(str)
+    .str.strip()
+    .str.lower()
+)
+
+tasks["is_active_task"] = ~tasks["status_clean"].isin(inactive_statuses)
+
 all_stages = sorted(
     tasks[
         tasks["stage_name"].notna()
@@ -715,7 +728,7 @@ if page == "🎛️ Дашборд":
                 overdue_flag=lambda df: (
                     (df["deadline"].notna())
                     & (df["deadline"] < today)
-                    & (df["status"].str.lower() != "завершено")
+                    & (df["is_active_task"])
                 ).astype(int)
             )
             .groupby("function", dropna=False)
@@ -775,13 +788,13 @@ if page == "🎛️ Дашборд":
 
         people_tasks["overdue_flag"] = (
             (people_tasks["deadline"] < today)
-            & (people_tasks["status"].str.lower() != "завершено")
+            & (people_tasks["is_active_task"])
         ).astype(int)
 
         people_tasks["risk_flag"] = (
             (people_tasks["deadline"] >= today)
             & (people_tasks["deadline"] <= three_days)
-            & (people_tasks["status"].str.lower() != "завершено")
+            & (people_tasks["is_active_task"])
         ).astype(int)
 
         people_summary = (
@@ -817,7 +830,7 @@ if page == "🎛️ Дашборд":
             & tasks["task_name"].notna()
             & (tasks["task_name"].astype(str).str.strip() != "")
             & (tasks["deadline"] < today)
-            & (tasks["status"].str.lower() != "завершено")
+            & (tasks["is_active_task"])
         ].copy()
 
         risk_tasks = tasks[
@@ -826,7 +839,7 @@ if page == "🎛️ Дашборд":
             & (tasks["task_name"].astype(str).str.strip() != "")
             & (tasks["deadline"] >= today)
             & (tasks["deadline"] <= three_days)
-            & (tasks["status"].str.lower() != "завершено")
+            & (tasks["is_active_task"])
         ].copy()
 
         overdue_list = overdue_tasks["task_name"].tolist()
